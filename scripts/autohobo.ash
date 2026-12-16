@@ -1,5 +1,7 @@
 script "autohobo.ash";
 since r29000;
+// helpers shared with autokol and the other auto scripts (autokol's repo), such as the hoverboard's daily count
+import <autokol/autokol_common.ash>
 
 // autohobo: adventures in your clan's Hobopolis for the skill books that teach the Hobopolis skills you haven't permed.
 // It collects the books and never reads them: a skill read now is lost at ascension unless you perm it.
@@ -430,7 +432,7 @@ boolean ah_sewerVisit(string filter)
 boolean ah_adv(location loc, monster hobo, boolean physical)
 {
 	set_location(loc);
-	maximize(ah_maximizeFor(loc, physical), false);
+	maximize(autokol_hoverboardGear(ah_maximizeFor(loc, physical)), false);
 	if(!ah_safe(loc, hobo))
 	{
 		return false;
@@ -448,6 +450,7 @@ boolean ah_adv(location loc, monster hobo, boolean physical)
 	ah_lastRound = 999;
 	int turnsBefore = my_turncount();
 	string filter = physical || ah_usePasta ? "ah_pastaFilter" : "";
+	autokol_hoverboardCount();
 	boolean ok = loc == $location[A Maze of Sewer Tunnels] ? ah_sewerVisit(filter) : adv1(loc, -1, filter);
 	ah_forgetPages();
 	if(have_effect($effect[Beaten Up]) > 0)
