@@ -265,15 +265,22 @@ boolean ah_safe(location loc, monster hobo)
 	return true;
 }
 
+// Restores run inside "try": a failed one (KoLmafia's "Autorecovery failed") otherwise leaves an error that makes the
+// rest of this function and its callers return false. Beaten Up left over from another script's lost fight (grimwiz,
+// 2026-12-16, a pufferfish in autosea) is cured first rather than stopping on it.
 boolean ah_recover()
 {
+	if(have_effect($effect[Beaten Up]) > 0)
+	{
+		cli_execute("try; uneffect Beaten Up");
+	}
 	if(my_hp() < my_maxhp() * 0.8)
 	{
-		restore_hp(my_maxhp());
+		cli_execute("try; ash restore_hp(" + my_maxhp() + ")");
 	}
 	if(my_mp() < ah_setting("mpFloor", "150").to_int())
 	{
-		restore_mp(min(my_maxmp(), ah_setting("mpFloor", "150").to_int() * 2));
+		cli_execute("try; ash restore_mp(" + min(my_maxmp(), ah_setting("mpFloor", "150").to_int() * 2) + ")");
 	}
 	return my_hp() >= my_maxhp() * 0.5 && have_effect($effect[Beaten Up]) == 0;
 }
@@ -430,7 +437,8 @@ boolean ah_adv(location loc, monster hobo, boolean physical)
 	}
 	if(!ah_recover())
 	{
-		ah_warn("Couldn't recover enough HP to adventure safely (" + my_hp() + "/" + my_maxhp() + ").");
+		ah_warn(have_effect($effect[Beaten Up]) > 0 ? "Still Beaten Up (" + have_effect($effect[Beaten Up]) + " turns) and \"uneffect Beaten Up\" couldn't cure it."
+			: "Couldn't recover enough HP to adventure safely (" + my_hp() + "/" + my_maxhp() + ").");
 		return false;
 	}
 	if(physical)
