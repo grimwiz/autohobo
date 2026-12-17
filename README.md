@@ -105,6 +105,7 @@ messages to arrive, KoLmafia's chat has to be open (the chat window, or chat in 
 | `mpFloor` | `150` | restore MP when it falls below this |
 | `maxPrice` | `5000` | most it pays for a sewer test item |
 | `sewerItems` | `sewer wad` | comma-separated sewer test items to keep in stock |
+| `useShop` | `true` | take sewer test items back from your own mall store before buying |
 | `gnawAfter` | `60` | minutes to wait for a rescue before gnawing out of the cage |
 | `advReserve` | `0` | adventures to leave unspent |
 | `cagebait` | `ASSBot` | comma-separated players never to free from the cage |
