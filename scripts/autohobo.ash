@@ -839,6 +839,10 @@ void ah_run(int maxTurns)
 	ah_zone[int] zones = ah_zones();
 	while(maxTurns < 0 || my_turncount() - start < maxTurns)
 	{
+		if(autokol_overdrunk("autohobo"))
+		{
+			break;
+		}
 		if(my_adventures() <= reserve)
 		{
 			ah_diet(0);	//eat and drink rather than stop (the diet shared by every auto script)
