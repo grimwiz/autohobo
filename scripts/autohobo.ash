@@ -2,6 +2,7 @@ script "autohobo.ash";
 since r29000;
 // helpers shared with autokol and the other auto scripts (autokol's repo), such as the hoverboard's daily count
 import <autokol/autokol_common.ash>
+import <autokol/autokol_diet.ash>
 
 // autohobo: adventures in your clan's Hobopolis for the skill books that teach the Hobopolis skills you haven't permed.
 // It collects the books and never reads them: a skill read now is lost at ascension unless you perm it.
@@ -565,33 +566,27 @@ void ah_cageAfterTurn()
 	}
 }
 
-//"autosea diet" for Hobopolis, with autosea's settings changed for this call only (autosea's own runs keep theirs):
-//no spleen kept free for sea jelly, since Fishy does nothing here, and (if dietAt is given) eating from dietAt adventures left
+//the shared diet (autokol_diet.ash) for Hobopolis: Fishy off, so no spleen is kept for sea jelly, and (if dietAt is
+//given) eating from dietAt adventures left instead of autosea_dietAt's
 void ah_diet(int dietAt)
 {
-	string oldDietAt = get_property("autosea_dietAt");
-	string oldJelly = get_property("autosea_jellySpleen");
-	if(dietAt > 0)
-	{
-		set_property("autosea_dietAt", max(dietAt, oldDietAt.to_int()).to_string());
-	}
-	set_property("autosea_jellySpleen", "false");
-	try
-	{
-		cli_execute("autosea diet");
-	}
-	finally
-	{
-		set_property("autosea_dietAt", oldDietAt);
-		set_property("autosea_jellySpleen", oldJelly);
-	}
+	autokol_dietScript = "autohobo";
+	autokol_dietAt = dietAt > 0 ? max(dietAt, autokol_dietSetting("dietAt", "6").to_int()) : -1;
+	autokol_diet();
+}
+
+//a nightcap and rollover gear (autokol_diet.ash), skipped while adventures are left
+void ah_bedtime()
+{
+	autokol_dietScript = "autohobo";
+	autokol_bedtime();
 }
 
 boolean ah_sewerTurn()
 {
 	if(my_adventures() < 10)
 	{
-		ah_diet(10);	//autosea only eats and drinks at 6 adventures or fewer (autosea_dietAt); the sewers need 10
+		ah_diet(10);	//the diet only eats and drinks at 6 adventures or fewer (autosea_dietAt); the sewers need 10
 	}
 	if(my_adventures() < 10)
 	{
@@ -846,12 +841,12 @@ void ah_run(int maxTurns)
 	{
 		if(my_adventures() <= reserve)
 		{
-			ah_diet(0);	//eat and drink rather than stop (autosea fills the organs for every auto script)
+			ah_diet(0);	//eat and drink rather than stop (the diet shared by every auto script)
 		}
 		if(my_adventures() <= reserve)
 		{
 			ah_info("Out of adventures (reserve " + reserve + "), and nothing more worth eating or drinking.");
-			cli_execute("autosea bedtime");	//a nightcap and rollover gear; autosea skips it while adventures are left
+			ah_bedtime();
 			break;
 		}
 		int target = ah_targetZone(zones);
@@ -945,7 +940,7 @@ void main(string... args)
 	}
 	if(words[0] == "bedtime")
 	{
-		cli_execute("autosea bedtime");	//what a run does when it stops out of adventures
+		ah_bedtime();	//what a run does when it stops out of adventures
 		return;
 	}
 	if(words[0] != "" && (!is_integer(words[0]) || words[0].to_int() <= 0))
