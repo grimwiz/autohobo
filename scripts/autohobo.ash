@@ -411,18 +411,8 @@ boolean ah_adv(location loc, monster hobo, boolean physical)
 	autokol_hoverboardCount();
 	boolean ok = loc == $location[A Maze of Sewer Tunnels] ? ah_sewerVisit(filter) : adv1(loc, -1, filter);
 	ah_forgetPages();
-	if(have_effect($effect[Beaten Up]) > 0)
-	{
-		ah_warn("Beaten up in " + loc + ". Stopping.");
-		return false;
-	}
-	if(!ok && my_turncount() == turnsBefore)
-	{
-		ah_warn("The adventure at " + loc + " didn't happen (HP " + my_hp() + "/" + my_maxhp() + ", adventures " + my_adventures()
-			+ "). KoLmafia's reason is in the CLI just above; \"autohobo pages\" shows what the Hobopolis pages say.");
-		return false;
-	}
-	return true;
+	return autokol_advAfter("autohobo", loc, ok, turnsBefore, " (HP " + my_hp() + "/" + my_maxhp() + ", adventures " + my_adventures()
+		+ "; \"autohobo pages\" shows what the Hobopolis pages say)");
 }
 
 // ---------------------------------------------------------------- sewers
