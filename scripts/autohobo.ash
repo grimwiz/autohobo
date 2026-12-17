@@ -449,14 +449,7 @@ void ah_stockSewerItems()
 		{
 			continue;
 		}
-		if(closet_amount(it) > 0)
-		{
-			take_closet(min(n - item_amount(it), closet_amount(it)), it);
-		}
-		if(item_amount(it) < n && can_interact() && mall_price(it) > 0 && mall_price(it) <= maxPrice)
-		{
-			buy(n - item_amount(it), it, maxPrice);
-		}
+		autokol_getUnder("autohobo", n, it, maxPrice, ah_setting("useShop", "true").to_boolean(), "autohobo_maxPrice");
 	}
 }
 
