@@ -225,7 +225,7 @@ boolean ah_safe(location loc, monster hobo)
 {
 	int rounds = ah_setting("dangerRounds", "3").to_int();
 	int hit = expected_damage(hobo);
-	if(hit * rounds >= my_maxhp() * 0.9)
+	if(autokol_hitsTooHard(hit, rounds, 0.9))
 	{
 		ah_warn("Skipping " + loc + ": " + hobo + " can hit you for about " + hit + " a round, and you have " + my_maxhp()
 			+ " HP. More Moxie, HP or damage reduction will open it up (set autohobo_dangerRounds lower to go anyway).");
@@ -239,18 +239,8 @@ boolean ah_safe(location loc, monster hobo)
 // 2026-12-16, a pufferfish in autosea) is cured first rather than stopping on it.
 boolean ah_recover()
 {
-	if(have_effect($effect[Beaten Up]) > 0)
-	{
-		cli_execute("try; uneffect Beaten Up");
-	}
-	if(my_hp() < my_maxhp() * 0.8)
-	{
-		cli_execute("try; ash restore_hp(" + my_maxhp() + ")");
-	}
-	if(my_mp() < ah_setting("mpFloor", "150").to_int())
-	{
-		cli_execute("try; ash restore_mp(" + min(my_maxmp(), ah_setting("mpFloor", "150").to_int() * 2) + ")");
-	}
+	int floor = ah_setting("mpFloor", "150").to_int();
+	autokol_recover(0.8, floor, floor * 2, true);
 	return my_hp() >= my_maxhp() * 0.5 && have_effect($effect[Beaten Up]) == 0;
 }
 
