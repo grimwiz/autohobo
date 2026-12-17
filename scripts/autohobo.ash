@@ -17,50 +17,17 @@ import <autokol/autokol_common.ash>
 // ---------------------------------------------------------------- logging and settings
 // Settings are ordinary KoLmafia properties, changed with "set autohobo_<name> = <value>".
 
-void ah_info(string msg)
-{
-	print("[autohobo] " + msg, "blue");
-}
+void ah_info(string msg) { autokol_info("autohobo", msg); }
 
-void ah_warn(string msg)
-{
-	print("[autohobo] " + msg, "red");
-}
+void ah_warn(string msg) { autokol_warn("autohobo", msg); }
 
-void ah_debug(string msg)
-{
-	if(get_property("autohobo_debug").to_boolean())
-	{
-		print("[autohobo debug] " + msg, "gray");
-	}
-}
+void ah_debug(string msg) { autokol_debug("autohobo", msg); }
 
-string ah_setting(string name, string fallback)
-{
-	string value = get_property("autohobo_" + name);
-	return value == "" ? fallback : value;
-}
+string ah_setting(string name, string fallback) { return autokol_setting("autohobo", name, fallback); }
 
 // Like autosea, take over a few global settings for the run and put them back afterwards.
-string[string] ah_savedPrefs;
 
-void ah_overrideProperty(string prop, string value)
-{
-	if(!(ah_savedPrefs contains prop))
-	{
-		ah_savedPrefs[prop] = get_property(prop);
-	}
-	set_property(prop, value);
-}
 
-void ah_restoreProperties()
-{
-	foreach prop, value in ah_savedPrefs
-	{
-		set_property(prop, value);
-	}
-	clear(ah_savedPrefs);
-}
 
 // ---------------------------------------------------------------- the zones
 // place: clan_hobopolis.php?place=N. Each side zone opens after 250 more Town Square kills (Burnbarrel at 250,
@@ -246,7 +213,7 @@ void ah_setChoices()
 	};
 	foreach n, opt in picks
 	{
-		ah_overrideProperty("choiceAdventure" + n, opt.to_string());
+		autokol_override("choiceAdventure" + n, opt.to_string());
 	}
 }
 
@@ -651,7 +618,7 @@ boolean ah_sewerTurn()
 	{
 		ah_info(caged + " is caged: taking the ladder to free them if The Former or the Ladder comes up.");
 	}
-	ah_overrideProperty("choiceAdventure199", caged != "" ? "3" : "1");
+	autokol_override("choiceAdventure199", caged != "" ? "3" : "1");
 	set_property("lastEncounter", "");
 	int turnsBefore = my_turncount();
 	boolean ok = ah_adv($location[A Maze of Sewer Tunnels], $monster[C. H. U. M.], false);
@@ -775,7 +742,7 @@ boolean ah_townTurn()
 	int[int] route = {272: 1, 231: 2, 245: 2, 253: 3, 256: 1, 258: 1};
 	foreach n, opt in route
 	{
-		ah_overrideProperty("choiceAdventure" + n, shopping ? opt.to_string() : n == 272 ? "2" : "0");
+		autokol_override("choiceAdventure" + n, shopping ? opt.to_string() : n == 272 ? "2" : "0");
 	}
 	int had = item_amount(instrument);
 	boolean ok = ah_adv($location[Hobopolis Town Square], $monster[Normal hobo], false);
@@ -1000,7 +967,7 @@ void main(string... args)
 	try
 	{
 		ah_setChoices();
-		ah_overrideProperty("choiceAdventureScript", "");
+		autokol_override("choiceAdventureScript", "");
 		//never spend turns resting to restore: on 2026-11-10 an MP top-up slept on the clan sofa for 6 turns, leaving
 		//9 adventures, and the sewers need 10 to enter
 		foreach i, prop in $strings[hpAutoRecoveryItems, mpAutoRecoveryItems]
@@ -1013,13 +980,13 @@ void main(string... args)
 					kept += (kept == "" ? "" : ";") + way;
 				}
 			}
-			ah_overrideProperty(prop, kept);
+			autokol_override(prop, kept);
 		}
 		//listen to /hobopolis for caged clanmates, unless you already run a chatbot script of your own
 		string bot = get_property("chatbotScript");
 		if(bot == "")
 		{
-			ah_overrideProperty("chatbotScript", "autohobo_chat.ash");
+			autokol_override("chatbotScript", "autohobo_chat.ash");
 		}
 		else if(!bot.contains_text("autohobo_chat"))
 		{
@@ -1029,6 +996,6 @@ void main(string... args)
 	}
 	finally
 	{
-		ah_restoreProperties();
+		autokol_restoreOverrides();
 	}
 }
