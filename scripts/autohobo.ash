@@ -954,6 +954,11 @@ void main(string... args)
 		return;
 	}
 	int turns = words[0] == "" ? -1 : words[0].to_int();
+	if(autokol_clanAreaClosed($location[Hobopolis Town Square]))
+	{
+		ah_warn("You're not in a clan, so there's no Hobopolis to play.");
+		return;
+	}
 	try
 	{
 		ah_setChoices();
