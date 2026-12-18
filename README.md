@@ -101,7 +101,7 @@ messages to arrive, KoLmafia's chat has to be open (the chat window, or chat in 
 |---|---|---|
 | `maximize` | `item drop, mainstat, moxie, 0.5 hp, 3 dr` | maximizer terms for the side zones and Town Square (spell damage, or weapon damage in the Burial Ground, is added) |
 | `buffs` | `true` | also farm for the 30-MP buff books, not only the spells |
-| `dangerRounds` | `3` | rounds of expected damage that must fit in 90% of your HP |
+| `dangerRounds` | `3` | rounds of damage that must fit in 90% of your HP, each round a hit times the chance it lands against your Moxie |
 | `mpFloor` | `150` | restore MP when it falls below this |
 | `maxPrice` | `5000` | most it pays for a sewer test item |
 | `sewerItems` | `sewer wad` | comma-separated sewer test items to keep in stock |

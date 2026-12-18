@@ -225,10 +225,11 @@ void ah_setChoices()
 boolean ah_safe(location loc, monster hobo)
 {
 	int rounds = ah_setting("dangerRounds", "3").to_int();
-	int hit = expected_damage(hobo);
+	int hit = autokol_expectedHit(hobo);	//its hit times the chance it lands against your Moxie
 	if(autokol_hitsTooHard(hit, rounds, 0.9))
 	{
-		ah_warn("Skipping " + loc + ": " + hobo + " can hit you for about " + hit + " a round, and you have " + my_maxhp()
+		ah_warn("Skipping " + loc + ": " + hobo + " does about " + hit + " a round on average (hits of about " + expected_damage(hobo)
+			+ ", landing " + round(100 * autokol_monsterHitChance(hobo)) + "% of the time), and you have " + my_maxhp()
 			+ " HP. More Moxie, HP or damage reduction will open it up (set autohobo_dangerRounds lower to go anyway).");
 		return false;
 	}
