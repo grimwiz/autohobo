@@ -224,16 +224,8 @@ void ah_setChoices()
 
 boolean ah_safe(location loc, monster hobo)
 {
-	int rounds = ah_setting("dangerRounds", "3").to_int();
-	int hit = autokol_expectedHit(hobo);	//its hit times the chance it lands against your Moxie
-	if(autokol_hitsTooHard(hit, rounds, 0.9))
-	{
-		ah_warn("Skipping " + loc + ": " + hobo + " does about " + hit + " a round on average (hits of about " + expected_damage(hobo)
-			+ ", landing " + round(100 * autokol_monsterHitChance(hobo)) + "% of the time), and you have " + my_maxhp()
-			+ " HP. More Moxie, HP or damage reduction will open it up (set autohobo_dangerRounds lower to go anyway).");
-		return false;
-	}
-	return true;
+	return autokol_zoneSafe("autohobo", loc, hobo, ah_setting("dangerRounds", "3").to_int(), 0.9, false, false,
+		"More Moxie, HP or damage reduction will open it up (set autohobo_dangerRounds lower to go anyway).");
 }
 
 // Restores run inside "try": a failed one (KoLmafia's "Autorecovery failed") otherwise leaves an error that makes the
@@ -816,83 +808,73 @@ int ah_targetZone(ah_zone[int] zones)
 	return -1;
 }
 
-void ah_run(int maxTurns)
+// One step: the sewers, the Town Square (to open the target zone or find your instrument), or the target zone. False
+// when there's nothing left to do.
+boolean ah_turn()
 {
-	int start = my_turncount();
-	int reserve = ah_setting("advReserve", "0").to_int();
 	ah_zone[int] zones = ah_zones();
-	while(maxTurns < 0 || my_turncount() - start < maxTurns)
+	int target = ah_targetZone(zones);
+	if(target < 0)
 	{
-		if(autokol_overdrunk("autohobo"))
+		ah_info("Nothing left to farm: every Hobopolis skill is permed, known this life, or has a book waiting; or the zones with the missing books have no hobos left.");
+		return false;
+	}
+	ah_zone z = zones[target];
+	string stage = ah_stage();
+	boolean acted;
+	if(stage == "")
+	{
+		return false;
+	}
+	else if(stage == "sewers")
+	{
+		acted = ah_sewerTurn();
+	}
+	else if(!ah_zoneOpen(z) || ah_wantInstrument())
+	{
+		//the marketplace, with your class's instrument, only turns up in the Town Square
+		acted = ah_townTurn();
+	}
+	else
+	{
+		int[item] before;
+		foreach sk, book in ah_zoneBooks(z)
 		{
-			break;
+			before[book] = item_amount(book);
 		}
-		if(my_adventures() <= reserve)
+		acted = ah_adv(z.loc, z.hobo, z.physicalOnly);
+		foreach sk, book in ah_zoneBooks(z)
 		{
-			ah_diet(0);	//eat and drink rather than stop (the diet shared by every auto script)
-		}
-		if(my_adventures() <= reserve)
-		{
-			ah_info("Out of adventures (reserve " + reserve + "), and nothing more worth eating or drinking.");
-			ah_bedtime();
-			break;
-		}
-		int target = ah_targetZone(zones);
-		if(target < 0)
-		{
-			ah_info("Nothing left to farm: every Hobopolis skill is permed, known this life, or has a book waiting; or the zones with the missing books have no hobos left.");
-			break;
-		}
-		ah_zone z = zones[target];
-		string stage = ah_stage();
-		boolean acted;
-		if(stage == "")
-		{
-			break;
-		}
-		else if(stage == "sewers")
-		{
-			acted = ah_sewerTurn();
-		}
-		else if(!ah_zoneOpen(z) || ah_wantInstrument())
-		{
-			//the marketplace, with your class's instrument, only turns up in the Town Square
-			acted = ah_townTurn();
-		}
-		else
-		{
-			int[item] before;
-			foreach sk, book in ah_zoneBooks(z)
+			if(item_amount(book) > before[book])
 			{
-				before[book] = item_amount(book);
-			}
-			acted = ah_adv(z.loc, z.hobo, z.physicalOnly);
-			foreach sk, book in ah_zoneBooks(z)
-			{
-				if(item_amount(book) > before[book])
-				{
-					ah_info("Got " + book + ". Keep it until you can perm " + sk + " (read it, then perm it at the next Valhalla).");
-				}
-			}
-			if(!acted && ah_zoneExhausted(z))
-			{
-				ah_info(z.loc + " has no hobos left (the boss is waiting).");
-				//clan rule: when a boss appears, tell everyone in /hobopolis so people can queue for it
-				string told = get_property("_autohobo_bossesAnnounced");
-				if(!told.contains_text("|" + z.place + "|"))
-				{
-					chat_clan("The boss in " + z.loc + " is up. I'm not fighting it, so it's free for whoever's next in the queue.", "hobopolis");
-					set_property("_autohobo_bossesAnnounced", (told == "" ? "|" : told) + z.place + "|");
-				}
-				acted = true;	//the next pass picks another zone
+				ah_info("Got " + book + ". Keep it until you can perm " + sk + " (read it, then perm it at the next Valhalla).");
 			}
 		}
-		if(!acted)
+		if(!acted && ah_zoneExhausted(z))
 		{
-			break;
+			ah_info(z.loc + " has no hobos left (the boss is waiting).");
+			//clan rule: when a boss appears, tell everyone in /hobopolis so people can queue for it
+			string told = get_property("_autohobo_bossesAnnounced");
+			if(!told.contains_text("|" + z.place + "|"))
+			{
+				chat_clan("The boss in " + z.loc + " is up. I'm not fighting it, so it's free for whoever's next in the queue.", "hobopolis");
+				set_property("_autohobo_bossesAnnounced", (told == "" ? "|" : told) + z.place + "|");
+			}
+			acted = true;	//the next pass picks another zone
 		}
 	}
-	ah_info("Spent " + (my_turncount() - start) + " turns.");
+	return acted;
+}
+
+void ah_dietOut()
+{
+	ah_diet(0);
+}
+
+// the turn loop shared by the clan scripts (autokol_turnLoop); out of adventures, bedtime
+void ah_run(int maxTurns)
+{
+	autokol_turnLoop("autohobo", maxTurns, ah_setting("advReserve", "0").to_int(), "ah_turn", "ah_dietOut", "ah_bedtime");
 }
 
 // the Hobopolis pages as text, to see what the game says when autohobo can't get in
